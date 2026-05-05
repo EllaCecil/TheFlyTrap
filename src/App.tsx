@@ -10,19 +10,29 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import tweetsData from "./data/tweets.json"
-import type { Tweet } from "./types/Tweet"
-import { useState } from "react";
-
-
+import type { Tweet } from "./types/Tweet";
+import { useState, useEffect } from "react";
+import { supabase } from "./utils/supabase";
 
 function App() {
-  const [tweets, setTweets] = useState<Tweet[]>(tweetsData as Tweet[])
+  const [tweets, setTweets] = useState<Tweet[]>([]);
+  useEffect(() => {
+    async function load() {
+      const { data, error } = await supabase
+        .from("tweets")
+        .select("*")
+        .order("created_at", { ascending: false });
 
+      if (error) console.error(error);
+      else setTweets(data || []);
+    }
+
+    load();
+  }, []);
   const [input, setInput] = useState("");
 
   const handleYapClick = () => {
-    if(!input.trim()) return;
+    if (!input.trim()) return;
     const newTweet: Tweet = {
       id: Date.now(),
       name: "JoeSmoe",
@@ -31,13 +41,13 @@ function App() {
       text: input.trim(),
       likes: 0,
       replies: 0,
-      tag: ""
+      tag: "",
     };
 
-    setTweets([newTweet, ...tweets])
+    setTweets([newTweet, ...tweets]);
 
-    setInput("")
-  }
+    setInput("");
+  };
   // Save the current time once during this render.
   const currentTime = new Date().toISOString();
 
@@ -54,7 +64,6 @@ function App() {
     const day = Math.floor(hr / 24);
     return `${day}d`;
   };
-
 
   return (
     <Box bg="gray.900" minH="100vh" py={8}>
@@ -82,8 +91,12 @@ function App() {
                 value={input}
                 onChange={(userInput) => setInput(userInput.target.value)}
               />
-              <Button alignSelf="flex-end" bg="blue.500" color="white"
-              onClick={handleYapClick}>
+              <Button
+                alignSelf="flex-end"
+                bg="blue.500"
+                color="white"
+                onClick={handleYapClick}
+              >
                 Yap
               </Button>
             </VStack>
